@@ -40,6 +40,78 @@ export const weatherTool = createTool({
   },
 });
 
+export const searchTool = createTool({
+  id: 'duckduckgo-search',
+  description: 'Search for information using DuckDuckGo',
+  inputSchema: z.object({
+    query: z.string().describe('Search query'),
+  }),
+  outputSchema: z.object({
+    results: z.array(
+      z.object({
+        title: z.string(),
+        url: z.string(),
+        description: z.string(),
+      })
+    ),
+  }),
+  execute: async ({ query }) => {
+    const response = await fetch(
+      `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json`
+    );
+    const data = (await response.json()) as any;
+
+    const results = [];
+
+    if (data.AbstractText) {
+      results.push({
+        title: data.Heading,
+        url: data.AbstractURL,
+        description: data.AbstractText,
+      });
+    }
+
+    if (data.RelatedTopics && Array.isArray(data.RelatedTopics)) {
+      data.RelatedTopics.forEach((topic: any) => {
+        if (topic.Text && topic.FirstURL) {
+          results.push({
+            title: topic.Text.split(' - ')[0] || 'Result',
+            url: topic.FirstURL,
+            description: topic.Text,
+          });
+        }
+      });
+    }
+
+    return { results };
+  },
+});
+
+export const calculatorTool = createTool({
+  id: 'calculator',
+  description: 'Perform basic arithmetic calculations',
+  inputSchema: z.object({
+    expression: z.string().describe('Mathematical expression (e.g., "2 + 2")'),
+  }),
+  outputSchema: z.object({
+    result: z.number(),
+  }),
+  execute: async ({ expression }) => {
+    // specific validation to prevent execution of arbitrary code
+    if (!/^[0-9+\-*/().\s]*$/.test(expression)) {
+      throw new Error('Invalid characters in expression');
+    }
+
+    try {
+      // safe to use Function here because of the regex check above
+      const result = new Function(`return ${expression}`)();
+      return { result };
+    } catch (error) {
+      throw new Error('Failed to evaluate expression');
+    }
+  },
+});
+
 const getWeather = async (location: string) => {
   const geocodingUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1`;
   const geocodingResponse = await fetch(geocodingUrl);

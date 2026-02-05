@@ -1,5 +1,5 @@
 import { Agent } from '@mastra/core/agent';
-import { weatherTool } from '../tools';
+import { weatherTool, searchTool, calculatorTool } from '../tools';
 import { scorers } from '../scorers';
 import { LibSQLStore } from '@mastra/libsql';
 import { Memory } from '@mastra/memory';
@@ -28,9 +28,11 @@ export const weatherAgent = new Agent({
       - If the user asks for activities, respond in the format they request.
 
       Use the weatherTool to fetch current weather data.
+      Use the searchTool to find information about weather related topics or general queries.
+      Use the calculatorTool for any mathematical calculations needed.
 `,
   model: process.env.MODEL || 'openai/gpt-4o',
-  tools: { weatherTool },
+  tools: { weatherTool, searchTool, calculatorTool },
   memory,
   scorers: {
     toolCallAppropriateness: {
